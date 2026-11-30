@@ -82,6 +82,10 @@ async function init(fig: HTMLElement) {
 
   const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
   const controls = new OrbitControls(camera, canvas);
+  // OrbitControls sets touch-action: none inline, which on phones traps the page scroll on the
+  // thumbnail. Clear it so the stylesheet decides: pan-y in the page (vertical swipes scroll,
+  // horizontal drags rotate), none in full screen.
+  canvas.style.touchAction = '';
   controls.enableDamping = true;
   // In the page thumbnail only rotation is active, so scrolling the page is never captured.
   const setCompact = (compact: boolean) => { controls.enableZoom = !compact; controls.enablePan = !compact; };
@@ -168,6 +172,14 @@ async function init(fig: HTMLElement) {
   controls.minDistance = radius * 0.3;
   controls.maxDistance = radius * 5;
 
+  // Draw only when something changed: the ray-marched volume is costly, and redrawing it every
+  // frame while nobody touches it drains phone batteries and makes page scrolling stutter.
+  let dirty = true;
+  const invalidate = () => (dirty = true);
+  controls.addEventListener('change', invalidate);
+  fig.addEventListener('input', invalidate);
+  fig.addEventListener('change', invalidate);
+
   // ---- controls (visible in full screen)
   fig.querySelectorAll<HTMLInputElement>('[data-group]').forEach((cb) => {
     const apply = () => meshesByGroup.get(cb.dataset.group!)?.forEach((m) => (m.visible = cb.checked));
@@ -208,7 +220,11 @@ async function init(fig: HTMLElement) {
   fig.querySelector('[data-reset]')?.addEventListener('click', resetView);
 
   // Full screen: native API where available, otherwise a fixed overlay (e.g. iPhone Safari).
-  const setFull = (full: boolean) => { stage.classList.toggle('is-full', full); setCompact(!full); document.documentElement.style.overflow = full ? 'hidden' : ''; };
+  const setFull = (full: boolean) => { stage.classList.toggle('is-full', full); setCompact(!full); document.documentElement.style.overflow = full ? 'hidden' : ''; invalidate();
+    const corner = stage.querySelector<HTMLElement>('.cbct-expand');
+    corner?.setAttribute('aria-label', full ? 'Close full screen' : 'Open full screen with all controls');
+    corner?.setAttribute('title', full ? 'Close full screen' : 'Full screen with all controls');
+  };
   fig.querySelectorAll('[data-fullscreen]').forEach((b) => b.addEventListener('click', async () => {
     const full = stage.classList.contains('is-full');
     if (document.fullscreenElement) return document.exitFullscreen();
@@ -256,14 +272,17 @@ async function init(fig: HTMLElement) {
     rt.setSize(size.x, size.y);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    invalidate();
   };
   new ResizeObserver(resize).observe(canvas);
   resize();
   let onScreen = true;
-  new IntersectionObserver(([e]) => (onScreen = e.isIntersecting)).observe(canvas);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; invalidate(); }).observe(canvas);
   renderer.setAnimationLoop(() => {
     if (!onScreen) return;
-    controls.update();
+    controls.update(); // emits 'change' while damping settles
+    if (!dirty) return;
+    dirty = false;
     renderer.setRenderTarget(null);
     renderer.clear();
     renderer.render(volScene, camera);

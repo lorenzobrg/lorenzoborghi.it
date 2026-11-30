@@ -187,11 +187,15 @@ sup.reference { font-size: 11px; line-height: 1; white-space: nowrap; }
 .cbct-expand { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: rgba(16, 20, 24, .7); color: #eaecf0; border: 1px solid rgba(255, 255, 255, .25); border-radius: 3px; cursor: pointer; }
 .cbct-panel { display: none; }
 /* Full screen (native API, or a fixed overlay where it is unavailable) */
-.cbct-stage.is-full { position: fixed; inset: 0; z-index: 100; aspect-ratio: auto; width: 100vw; height: 100vh; }
+.cbct-stage.is-full { position: fixed; inset: 0; z-index: 100; aspect-ratio: auto; width: 100vw; height: 100vh; height: 100dvh; }
+.cbct-close { display: none; }
 .cbct-stage:fullscreen { position: relative; }
 .cbct-stage.is-full .cbct-canvas { touch-action: none; }
-.cbct-stage.is-full .cbct-expand { display: none; }
-.cbct-stage.is-full .cbct-panel { display: block; position: absolute; top: 12px; right: 12px; width: 230px; max-height: calc(100% - 24px); overflow-y: auto; background: rgba(16, 20, 24, .8); color: #eaecf0; font-size: 13px; padding: 10px 12px; border-radius: 3px; }
+/* In full screen the corner button closes it, so exiting never depends on scrolling the panel */
+.cbct-stage.is-full .cbct-expand { z-index: 1; width: 40px; height: 40px; top: 12px; right: 12px; }
+.cbct-stage.is-full .cbct-expand > svg:first-child { display: none; }
+.cbct-stage.is-full .cbct-close { display: block; }
+.cbct-stage.is-full .cbct-panel { display: block; position: absolute; top: 62px; right: 12px; width: 230px; max-height: calc(100% - 74px); overflow-y: auto; background: rgba(16, 20, 24, .8); color: #eaecf0; font-size: 13px; padding: 10px 12px; border-radius: 3px; }
 .cbct-panel fieldset { border: 0; margin: 0 0 10px; padding: 0; }
 .cbct-panel legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
 .cbct-panel label { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
