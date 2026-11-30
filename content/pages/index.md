@@ -31,7 +31,7 @@ Borghi is a master's student in Artificial Intelligence and Machine Learning at 
 
 ## Early life and education
 
-Borghi was born on 29 October 2004.[^self] Borghi earned a bachelor's degree in computer engineering at the [Università degli Studi di Modena e Reggio Emilia](https://www.unimore.it), graduating with a mark of 110/110, and then enrolled in the master's programme in Artificial Intelligence and Machine Learning at the same university.
+Borghi was born on 29 October 2004.[^self] Borghi earned a bachelor's degree in computer engineering at the [University of Modena and Reggio Emilia](https://www.unimore.it), graduating with a mark of 110/110, and then enrolled in the master's programme in Artificial Intelligence and Machine Learning at the same university.
 
 ## Research career
 
