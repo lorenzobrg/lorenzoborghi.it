@@ -1,0 +1,250 @@
+---
+import '../styles/global.css';
+import { SITE } from '../data/site';
+import { listPages, pageUrl } from '../../lib/wiki.mjs';
+
+type TocItem = { id: string; label: string; sub?: TocItem[] };
+interface Props {
+  title: string; // article title (h1)
+  description: string;
+  toc?: TocItem[];
+  ogType?: 'website' | 'article' | 'profile';
+  jsonld?: object;
+  slug?: string; // CMS page name; enables Edit and View history
+  edited?: { name: string; email: string; date: string };
+  image?: string;
+}
+const { title, description, toc = [], ogType = 'article', jsonld, slug, edited: lastEdit, image } = Astro.props;
+const pages = listPages();
+const menu = pages
+  .filter((p) => typeof p.data.menu === 'number' && p.slug !== 'index')
+  .sort((a, b) => a.data.menu - b.data.menu);
+const canonical = new URL(Astro.url.pathname, SITE.url).href;
+const docTitle = Astro.url.pathname === '/' ? `Lorenzo Borghi — ${SITE.name}` : `${title} — ${SITE.name}`;
+const editSubject = encodeURIComponent(`Edit suggestion: ${title}`);
+
+const built = lastEdit ? new Date(lastEdit.date) : new Date();
+const editor = lastEdit ? { name: lastEdit.name, email: lastEdit.email } : { name: SITE.editor, email: SITE.email };
+const edited =
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome' }).format(built) +
+  ', at ' +
+  new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Rome' }).format(built) +
+  ' (' + (new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', timeZoneName: 'short' }).formatToParts(built).find((p) => p.type === 'timeZoneName')?.value ?? 'CET') + ')';
+
+let n = 0;
+const numbered = toc.map((t) => {
+  const i = ++n;
+  return { ...t, num: `${i}`, sub: (t.sub ?? []).map((s, j) => ({ ...s, num: `${i}.${j + 1}` })) };
+});
+---
+<!doctype html>
+<html lang="en" class="skin-auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{docTitle}</title>
+  <meta name="description" content={description}>
+  <link rel="canonical" href={canonical}>
+  <meta name="author" content="Lorenzo Borghi">
+  <meta property="og:site_name" content={SITE.name}>
+  <meta property="og:type" content={ogType}>
+  <meta property="og:title" content={title}>
+  <meta property="og:description" content={description}>
+  <meta property="og:url" content={canonical}>
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'}>
+  {image && <meta property="og:image" content={new URL(image, SITE.url).href}>}
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="sitemap" href="/sitemap-index.xml">
+  <slot name="head" />
+  {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+  <script is:inline>
+    (function () {
+      var p = {};
+      try { p = JSON.parse(localStorage.getItem('appearance') || '{}'); } catch (e) {}
+      var c = document.documentElement.classList;
+      c.remove('skin-auto');
+      c.add('skin-' + (p.skin || 'auto'));
+      if (p.text && p.text !== 'standard') c.add('text-' + p.text);
+      if (p.width === 'wide') c.add('width-wide');
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#content">Jump to content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="menu-btn" href="#site-menu" aria-label="Main menu">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16"></path></svg>
+      </a>
+      <a class="brand" href="/">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="1.2">
+            <rect x="3" y="3" width="10" height="10" fill="var(--logo-a)"></rect><rect x="15" y="3" width="10" height="10" fill="var(--logo-b)"></rect><rect x="27" y="3" width="10" height="10" fill="var(--logo-a)"></rect>
+            <rect x="3" y="15" width="10" height="10" fill="var(--logo-b)"></rect><rect x="15" y="15" width="10" height="10" fill="var(--logo-c)"></rect><rect x="27" y="15" width="10" height="10" fill="var(--logo-b)"></rect>
+            <rect x="3" y="27" width="10" height="10" fill="var(--logo-a)"></rect><rect x="15" y="27" width="10" height="10" fill="var(--logo-b)"></rect><rect x="27" y="27" width="10" height="10" fill="var(--logo-a)"></rect>
+          </g>
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">{SITE.name}</span>
+          <span class="brand-tag">{SITE.tagline}</span>
+        </span>
+      </a>
+      <form class="search" role="search" action="/search/" method="get">
+        <label for="wiki-search" class="sr-only">Search {SITE.name}</label>
+        <input id="wiki-search" name="q" type="search" placeholder={`Search ${SITE.name}`} list="wiki-titles" autocomplete="off">
+        <datalist id="wiki-titles">{pages.map((p) => <option value={p.title} />)}</datalist>
+        <button type="submit">Search</button>
+      </form>
+      <nav class="personal" aria-label="Personal tools">
+        <a href={`/login/?next=${encodeURIComponent(Astro.url.pathname)}`}>Log in</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container page">
+    <aside class="col-left">
+      {numbered.length > 0 && (
+        <nav aria-label="Contents">
+          <p class="panel-title">Contents</p>
+          <ol class="panel-list">
+            <li><a href="#top">(Top)</a></li>
+            {numbered.map((t) => (
+              <li>
+                <a href={`#${t.id}`}>{t.num} {t.label}</a>
+                {t.sub.length > 0 && (
+                  <ol class="toc-sub">{t.sub.map((s) => <li><a href={`#${s.id}`}>{s.num} {s.label}</a></li>)}</ol>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      <nav id="site-menu" aria-label="Site menu">
+        <p class="panel-title">Main menu</p>
+        <ul class="panel-list">
+          <li><a href="/">Main page</a></li>
+          {menu.map((p) => <li><a href={pageUrl(p.slug)}>{p.title}</a></li>)}
+          <li><a href={SITE.studio}>Lorenzo Studio ↗</a></li>
+          <li><a href={`mailto:${SITE.email}`}>Contact</a></li>
+        </ul>
+        <p class="panel-title">Tools</p>
+        <ul class="panel-list">
+          {slug && <li><a href={`/edit/${slug}/`}>Edit this page</a></li>}
+          <li><a href="/recent-changes/">Recent changes</a></li>
+          <li><a href="/upload/">Upload file</a></li>
+        </ul>
+        <p class="panel-title">In other projects</p>
+        <ul class="panel-list">
+          <li><a href={SITE.github}>GitHub ↗</a></li>
+          <li><a href={SITE.scholar}>Google Scholar ↗</a></li>
+          <li><a href={SITE.orcid}>ORCID ↗</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main id="content" class="col-main">
+      <div id="top" class="title-bar">
+        <h1 class="firstHeading">{title}</h1>
+      </div>
+      <nav class="tabs" aria-label="Page views">
+        <div>
+          <a href={Astro.url.pathname} aria-current="page">Article</a>
+          <a href={`mailto:${SITE.email}`}>Talk</a>
+        </div>
+        <div>
+          <a href={Astro.url.pathname} aria-current="page">Read</a>
+          {slug ? (
+            <>
+              <a href={`/edit/${slug}/`}>Edit</a>
+              <a href={`/history/${slug}/`}>View history</a>
+            </>
+          ) : (
+            <a href={`mailto:${SITE.email}?subject=${editSubject}`}>Edit</a>
+          )}
+        </div>
+      </nav>
+      <p class="tagline">From {SITE.name}, the free encyclopedia of exactly one person</p>
+      <div class="content">
+        <slot />
+      </div>
+    </main>
+
+    <aside class="col-right" aria-label="Page appearance">
+      <section class="appearance" id="appearance">
+        <p class="panel-title"><span>Appearance</span><button type="button" class="link" data-ap-toggle aria-expanded="true">hide</button></p>
+        <div class="ap-body">
+          <fieldset>
+            <legend>Text</legend>
+            <label><input type="radio" name="text" value="small"> Small</label>
+            <label><input type="radio" name="text" value="standard" checked> Standard</label>
+            <label><input type="radio" name="text" value="large"> Large</label>
+          </fieldset>
+          <fieldset>
+            <legend>Width</legend>
+            <label><input type="radio" name="width" value="standard" checked> Standard</label>
+            <label><input type="radio" name="width" value="wide"> Wide</label>
+            <p class="hint">The content is as wide as possible for your browser window.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Color <span style="font-weight: 400; color: var(--muted)">(beta)</span></legend>
+            <label><input type="radio" name="skin" value="auto" checked> Automatic</label>
+            <label><input type="radio" name="skin" value="light"> Light</label>
+            <label><input type="radio" name="skin" value="dark"> Dark</label>
+            <p class="hint">Automatic follows your device's color setting.</p>
+          </fieldset>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>This page was last edited on {edited} by {slug ? <a href={`/history/${slug}/`}>{editor.name}</a> : editor.name} (<a href={`mailto:${editor.email}`}>{editor.email}</a>).</p>
+      <p class="muted">Text is available under the Creative Commons Attribution 4.0 License; papers remain © their publishers and are shared under their self-archiving policies. {SITE.name} is a parody and is not affiliated with Wikipedia or the Wikimedia Foundation.</p>
+      <nav aria-label="Footer">
+        <a href="/">About {SITE.name}</a>
+        <a href={`mailto:${SITE.email}`}>Contact</a>
+        <a href="/recent-changes/">Recent changes</a>
+        <a href={SITE.github}>GitHub</a>
+        <a href="/login/">Editor login</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    const read = (): Record<string, string> => {
+      try { return JSON.parse(localStorage.getItem('appearance') || '{}'); } catch { return {}; }
+    };
+    const prefs = { text: 'standard', width: 'standard', skin: 'auto', collapsed: '', ...read() };
+    const apply = () => {
+      root.classList.remove('text-small', 'text-large', 'width-wide', 'skin-auto', 'skin-light', 'skin-dark');
+      if (prefs.text !== 'standard') root.classList.add(`text-${prefs.text}`);
+      if (prefs.width === 'wide') root.classList.add('width-wide');
+      root.classList.add(`skin-${prefs.skin}`);
+      try { localStorage.setItem('appearance', JSON.stringify(prefs)); } catch {}
+    };
+    const box = document.getElementById('appearance')!;
+    for (const name of ['text', 'width', 'skin'] as const) {
+      box.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((input) => {
+        input.checked = input.value === prefs[name];
+        input.addEventListener('change', () => { prefs[name] = input.value; apply(); });
+      });
+    }
+    const toggle = box.querySelector<HTMLButtonElement>('[data-ap-toggle]')!;
+    const setCollapsed = (c: boolean) => {
+      box.classList.toggle('collapsed', c);
+      toggle.textContent = c ? 'show' : 'hide';
+      toggle.setAttribute('aria-expanded', String(!c));
+    };
+    setCollapsed(prefs.collapsed === '1');
+    toggle.addEventListener('click', () => {
+      prefs.collapsed = prefs.collapsed === '1' ? '' : '1';
+      setCollapsed(prefs.collapsed === '1');
+      apply();
+    });
+  </script>
+</body>
+</html>

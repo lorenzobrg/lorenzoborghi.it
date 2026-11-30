@@ -1,0 +1,11 @@
+---
+import Wiki from '../layouts/Wiki.astro';
+import { listPages, pageUrl } from '../../lib/wiki.mjs';
+const ARTICLES = listPages().map((p) => ({ title: p.title, href: pageUrl(p.slug) }));
+---
+<Wiki title="Page not found" description="This page does not exist on Borghipedia.">
+  <Fragment slot="head"><meta name="robots" content="noindex"></Fragment>
+  <p><b>Borghipedia does not have an article with this exact name.</b> Lorenzo has not written it yet, possibly because it is not about Lorenzo.</p>
+  <p>You can <a href="/search/">search for it</a>, or log in and create it. Existing articles:</p>
+  <ul>{ARTICLES.map((a) => <li><a href={a.href}>{a.title}</a></li>)}</ul>
+</Wiki>

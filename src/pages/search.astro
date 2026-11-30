@@ -1,0 +1,28 @@
+---
+import Wiki from '../layouts/Wiki.astro';
+import { listPages, pageUrl } from '../../lib/wiki.mjs';
+const ARTICLES = listPages().map((p) => ({ title: p.title, href: pageUrl(p.slug) }));
+---
+<Wiki title="Search results" description="Search Borghipedia.">
+  <Fragment slot="head"><meta name="robots" content="noindex"></Fragment>
+  <p id="search-summary">All articles on Borghipedia:</p>
+  <ul id="search-results">
+    {ARTICLES.map((a) => <li data-title={a.title.toLowerCase()}><a href={a.href}>{a.title}</a></li>)}
+  </ul>
+  <script>
+    const q = (new URLSearchParams(location.search).get('q') ?? '').trim();
+    if (q) {
+      const items = [...document.querySelectorAll<HTMLLIElement>('#search-results li')];
+      const hits = items.filter((li) => li.dataset.title!.includes(q.toLowerCase()));
+      const exact = hits.find((li) => li.dataset.title === q.toLowerCase());
+      if (exact) location.replace(exact.querySelector('a')!.href);
+      items.forEach((li) => (li.hidden = !hits.includes(li)));
+      const summary = document.getElementById('search-summary')!;
+      summary.textContent = hits.length
+        ? `Results for “${q}”:`
+        : `There were no results matching “${q}”. All articles:`;
+      if (!hits.length) items.forEach((li) => (li.hidden = false));
+      (document.getElementById('wiki-search') as HTMLInputElement).value = q;
+    }
+  </script>
+</Wiki>

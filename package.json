@@ -1,0 +1,19 @@
+{
+  "name": "lorenzoborghi-it",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.6",
+    "@fontsource/mrs-saint-delafield": "^5.3.0",
+    "@fontsource/source-serif-4": "^5.3.1",
+    "astro": "^7.4.13",
+    "busboy": "^1.6.0",
+    "marked": "^18.3.0",
+    "marked-footnote": "^1.4.0"
+  }
+}

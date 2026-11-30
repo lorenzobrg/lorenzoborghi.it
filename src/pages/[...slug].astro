@@ -1,0 +1,179 @@
+---
+import Wiki from '../layouts/Wiki.astro';
+import { SITE } from '../data/site';
+import {
+  listPages, renderBody, renderInline, renderInfoboxValue, pageUrl, bibtex, initials, escapeHtml,
+} from '../../lib/wiki.mjs';
+import { lastEdit } from '../../lib/git.mjs';
+
+export function getStaticPaths() {
+  return listPages().map((p) => ({ params: { slug: p.slug === 'index' ? undefined : p.slug }, props: { slug: p.slug } }));
+}
+
+const pages = listPages();
+const page = pages.find((p) => p.slug === Astro.props.slug)!;
+const { data } = page;
+const paper = data.paper;
+const abs = (u: string) => new URL(u, SITE.url).href;
+const { html, headings } = renderBody(page.body, pages);
+
+// Paper pages get the fixed "Files and code" and "How to cite" sections before References.
+const extra = paper ? [{ depth: 2, id: 'files-and-code', text: 'Files and code' }, { depth: 2, id: 'how-to-cite', text: 'How to cite' }] : [];
+const refIdx = headings.findIndex((h) => h.id === 'references');
+const allHeadings = refIdx >= 0 ? [...headings.slice(0, refIdx), ...extra, ...headings.slice(refIdx)] : [...headings, ...extra];
+const toc: { id: string; label: string; sub: { id: string; label: string }[] }[] = [];
+for (const h of allHeadings) {
+  if (h.depth === 2) toc.push({ id: h.id, label: h.text, sub: [] });
+  else toc.at(-1)?.sub.push({ id: h.id, label: h.text });
+}
+const [bodyBeforeRefs, bodyRefs] = (() => {
+  const i = html.indexOf('<section class="footnotes"');
+  if (!paper || i < 0) return [html, ''];
+  const end = html.indexOf('</section>', i) + '</section>'.length;
+  return [html.slice(0, i) + html.slice(end), html.slice(i, end)];
+})();
+
+const isBorghi = (a: string) => a === 'Borghi, Lorenzo';
+const edited = lastEdit(`content/pages/${page.slug}.md`);
+const papers = pages.filter((p) => p.data.paper);
+
+let jsonld: object | undefined;
+if (page.slug === 'index') {
+  jsonld = {
+    '@context': 'https://schema.org', '@type': 'Person', name: 'Lorenzo Borghi', url: SITE.url + '/',
+    image: data.infobox?.image ? abs(data.infobox.image) : undefined, email: 'mailto:' + SITE.email,
+    birthDate: '2004-10-29', nationality: 'Italian', jobTitle: 'Computer engineer and researcher',
+    alumniOf: { '@type': 'CollegeOrUniversity', name: 'Università degli Studi di Modena e Reggio Emilia', url: SITE.unimore },
+    affiliation: { '@type': 'Organization', name: 'AImageLab', url: SITE.aimagelab },
+    founder: { '@type': 'Organization', name: 'Lorenzo Studio S.r.l.', url: SITE.studio },
+    knowsAbout: ['Medical image analysis', 'Computer vision', '3D deep learning', 'Dental imaging'],
+    sameAs: [SITE.github, SITE.scholar, SITE.orcid],
+  };
+} else if (paper) {
+  const abstract = page.body.match(/^>\s?(.+)$/m)?.[1];
+  jsonld = {
+    '@context': 'https://schema.org', '@type': 'ScholarlyArticle', headline: paper.title, name: paper.title,
+    abstract, datePublished: String(paper.year), url: abs(pageUrl(page.slug)), sameAs: [paper.record],
+    author: paper.authors.map((a: string) => {
+      const [family, given] = a.split(', ');
+      return isBorghi(a) ? { '@type': 'Person', name: 'Lorenzo Borghi', url: SITE.url + '/' } : { '@type': 'Person', givenName: given, familyName: family, name: `${given} ${family}` };
+    }),
+    isPartOf: { '@type': 'PublicationEvent', name: paper.venue },
+    encoding: { '@type': 'MediaObject', contentUrl: abs(paper.pdf), encodingFormat: 'application/pdf' },
+  };
+}
+
+const ib = data.infobox;
+const authorsHtml = paper ? paper.authors.map((a: string) => (isBorghi(a) ? '<a href="/"><b>L. Borghi</b></a>' : escapeHtml(initials(a)))).join(', ') : '';
+---
+<Wiki title={data.title} description={data.description ?? ''} toc={toc} slug={page.slug} edited={edited}
+  ogType={page.slug === 'index' ? 'profile' : 'article'} jsonld={jsonld} image={ib?.image}>
+  <Fragment slot="head">
+    {paper && (
+      <>
+        <meta name="citation_title" content={paper.title}>
+        {paper.authors.map((a: string) => <meta name="citation_author" content={a}>)}
+        <meta name="citation_publication_date" content={String(paper.date ?? paper.year)}>
+        <meta name="citation_conference_title" content={paper.venue}>
+        <meta name="citation_abstract_html_url" content={abs(pageUrl(page.slug))}>
+        {paper.pdf.startsWith('/') && <meta name="citation_pdf_url" content={abs(paper.pdf)}>}
+      </>
+    )}
+  </Fragment>
+
+  {data.hatnote && <p class="hatnote" set:html={renderInline(data.hatnote, pages)} />}
+
+  {ib && (
+    <aside class="infobox" aria-label="Infobox">
+      <p class="ib-title">{ib.title ?? data.title}</p>
+      {ib.image && (
+        <figure class="ib-image">
+          <img src={ib.image} alt={ib.alt ?? ib.caption ?? ''} width="280" loading="eager" decoding="async">
+          {ib.caption && <figcaption set:html={renderInline(ib.caption, pages)} />}
+        </figure>
+      )}
+      <table><tbody>
+        {(ib.rows ?? []).map((r: any) =>
+          Array.isArray(r)
+            ? <tr><th scope="row">{r[0]}</th><td set:html={renderInfoboxValue(r[1], pages)} /></tr>
+            : <tr><td colspan="2" class="ib-head">{r.section}</td></tr>,
+        )}
+      </tbody></table>
+    </aside>
+  )}
+
+  {paper && (
+    <aside class="infobox" aria-label="Infobox">
+      <p class="ib-title" style="font-size: 17px"><i>{data.title}</i></p>
+      <table><tbody>
+        <tr><th scope="row">Type</th><td>{paper.type}</td></tr>
+        <tr><th scope="row">Authors</th><td set:html={authorsHtml} /></tr>
+        <tr><th scope="row">Venue</th><td>{paper.venueShort ?? paper.venue}</td></tr>
+        <tr><th scope="row">Year</th><td>{paper.year}</td></tr>
+        {(paper.infobox ?? []).map((r: any) => <tr><th scope="row">{r[0]}</th><td set:html={renderInfoboxValue(r[1], pages)} /></tr>)}
+        <tr><th scope="row">Download</th><td><a href={paper.pdf}>PDF</a> · <a href="#how-to-cite">BibTeX</a>{paper.code && <> · <a href={paper.code}>Code</a></>} · <a href={paper.record}>IRIS</a></td></tr>
+      </tbody></table>
+    </aside>
+  )}
+
+  <Fragment set:html={bodyBeforeRefs} />
+
+  {paper && (
+    <>
+      <h2 id="files-and-code">Files and code</h2>
+      <div class="files">
+        <a href={paper.pdf}>
+          <svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="M2 2h22l10 10v30H2z" fill="var(--bg)" stroke="var(--border)"></path><path d="M24 2v10h10" fill="none" stroke="var(--border)"></path><rect x="6" y="26" width="24" height="10" fill="#d73333"></rect><text x="18" y="34" font-size="8" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="700">PDF</text></svg>
+          <span><b>{data.title}.pdf</b><br><small>Accepted manuscript{paper.pdf.startsWith('/') ? '' : ' · on IRIS UNIMORE ↗'}</small></span>
+        </a>
+        {paper.code && (
+          <a href={paper.code}>
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg>
+            <span><b>Source code</b><br><small>GitHub repository ↗</small></span>
+          </a>
+        )}
+        <a href={paper.record}>
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"></path></svg>
+          <span><b>Publication record</b><br><small>IRIS UNIMORE ↗</small></span>
+        </a>
+      </div>
+      <h2 id="how-to-cite">How to cite</h2>
+      <div class="cite">
+        <pre id="bibtex">{bibtex(paper)}</pre>
+        <button type="button" data-copy="bibtex">Copy BibTeX</button>
+      </div>
+      <Fragment set:html={bodyRefs} />
+    </>
+  )}
+
+  <table class="navbox">
+    <tbody>
+      <tr><th colspan="2" scope="col" class="nb-title"><span class="nb-vte"><a href="/">v</a> · <a href={`mailto:${SITE.email}`}>t</a> · <a href={`/edit/${page.slug}/`}>e</a></span><a href="/">Lorenzo Borghi</a></th></tr>
+      <tr><th scope="row">Research</th><td>{papers.map((p, i) => <>{i > 0 && ' · '}{p.slug === page.slug ? <b>{p.title}</b> : <a href={pageUrl(p.slug)}>{p.title}</a>}</>)}</td></tr>
+      <tr><th scope="row">Companies</th><td><a href={SITE.studio}>Lorenzo Studio</a></td></tr>
+      <tr><th scope="row">Projects</th><td><a href="/projects/">Borghipedia</a> · <a href={SITE.yggdrasil}>Yggdrasil</a></td></tr>
+      <tr><th scope="row">Related</th><td><a href={SITE.aimagelab}>AImageLab</a> · <a href={SITE.unimore}>UNIMORE</a> · <a href="https://conferences.miccai.org">MICCAI</a></td></tr>
+      <tr><th scope="row">Authority control</th><td>Academics: <a href={SITE.orcid}>ORCID</a> · <a href={SITE.scholar}>Google Scholar</a> · Code: <a href={SITE.github}>GitHub</a></td></tr>
+    </tbody>
+  </table>
+
+  {data.categories?.length > 0 && <div class="catlinks">Categories: {data.categories.join(' | ')}</div>}
+
+  <script>
+    document.querySelectorAll<HTMLElement>('.age[data-born]').forEach((el) => {
+      const [y, m, d] = el.dataset.born!.split('-').map(Number);
+      const now = new Date();
+      let a = now.getFullYear() - y;
+      if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) a--;
+      el.textContent = `(age ${a})`;
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const text = document.getElementById(btn.dataset.copy!)?.textContent ?? '';
+        try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+        catch { btn.textContent = 'Select and copy'; }
+        setTimeout(() => (btn.textContent = 'Copy BibTeX'), 2000);
+      });
+    });
+  </script>
+</Wiki>
