@@ -1,0 +1,19 @@
+# Borghipedia CMS. Caddy (../caddy) serves www/current and proxies the CMS paths here.
+services:
+  cms:
+    build: .
+    image: borghipedia-cms:local
+    container_name: website-cms
+    restart: unless-stopped
+    environment:
+      PUBLIC_ORIGIN: https://lorenzoborghi.it
+      PORT: "8080"
+      HOME: /tmp
+    volumes:
+      - ./:/site
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
