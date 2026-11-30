@@ -100,7 +100,7 @@ html.width-wide .page { max-width: none; }
 html.text-small .content { zoom: 0.875; }
 html.text-large .content { zoom: 1.25; }
 .content p { margin: 0 0 14px; }
-.content h2 { margin: 28px 0 10px; font-family: var(--serif); font-size: 24px; font-weight: 400; border-bottom: 1px solid var(--border); padding-bottom: 4px; overflow: hidden; }
+.content h2 { clear: left; margin: 28px 0 10px; font-family: var(--serif); font-size: 24px; font-weight: 400; border-bottom: 1px solid var(--border); padding-bottom: 4px; overflow: hidden; }
 .content ul, .content ol { margin: 0 0 14px; padding-left: 22px; }
 .hatnote { padding-left: 24px; font-size: 14px; font-style: italic; color: var(--muted); margin: 0 0 14px; }
 sup.ref { font-size: 11px; line-height: 1; }
