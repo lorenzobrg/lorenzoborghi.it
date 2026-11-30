@@ -6,7 +6,7 @@ infobox:
   title: Lorenzo Borghi
   image: /files/Lorenzo.webp
   alt: Lorenzo Borghi wearing a laurel wreath on graduation day
-  caption: Borghi on graduation day
+  caption: Lorenzo on graduation day
   rows:
     - [Born, "Lorenzo Borghi<br>29 October 2004 {{age:2004-10-29}}"]
     - [Nationality, Italian]
@@ -46,6 +46,8 @@ Borghi founded [Lorenzo Studio S.r.l.](https://www.lorenzostudio.info), a softwa
 ## Projects
 
 <p class="hatnote">Main article: <a href="/projects/">Projects</a></p>
+
+{{viewer:cbct|Dental cone-beam CT with its [[ToothFairy3]] segmentation: teeth, pulp, jawbones and nerve canals. Drag to rotate; open full screen to zoom, cut through it and show the raw scan.}}
 
 Borghi's main open projects are [[Projects|Borghipedia]], this website, and [Yggdrasil](https://yggdrasil4.unimore.it/), an open-source platform developed at AImageLab to collect, view, annotate, process and export 2D and 3D medical images, with files de-identified and end-to-end encrypted in the browser.
 

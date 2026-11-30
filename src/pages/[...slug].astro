@@ -1,5 +1,6 @@
 ---
 import Wiki from '../layouts/Wiki.astro';
+import CbctScript from '../components/CbctScript.astro';
 import { SITE } from '../data/site';
 import {
   listPages, renderBody, renderInline, renderInfoboxValue, pageUrl, bibtex, initials, escapeHtml,
@@ -158,6 +159,8 @@ const authorsHtml = paper ? paper.authors.map((a: string) => (isBorghi(a) ? '<a 
       <tr><th scope="row">Authority control</th><td>Academics: <a href={SITE.orcid}>ORCID</a> · <a href={SITE.scholar}>Google Scholar</a> · Code: <a href={SITE.github}>GitHub</a></td></tr>
     </tbody>
   </table>
+
+  {html.includes('class="cbct"') && <CbctScript />}
 
   {data.categories?.length > 0 && <div class="catlinks">Categories: {data.categories.join(' | ')}</div>}
 

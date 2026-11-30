@@ -1,80 +1,3 @@
----
-// Interactive 3D viewer for a CBCT scan and its segmentation.
-// Data comes from public/viewer/<name>/ (manifest.json, meshes.bin.gz, volume.bin.gz).
-interface Props { src: string; caption?: string }
-const { src, caption } = Astro.props;
-const groups = [
-  ['jaws', 'Jaws', '#e6d8bd', true],
-  ['teeth', 'Teeth', '#f7f4ec', true],
-  ['pulp', 'Pulp', '#d9534f', true],
-  ['canals', 'Nerve canals', '#f2c94c', true],
-  ['sinuses', 'Maxillary sinuses', '#6fa8dc', false],
-  ['airway', 'Pharynx', '#76c7b7', false],
-  ['restorations', 'Restorations', '#b0b7c3', true],
-] as const;
----
-<figure class="cbct" data-src={src}>
-  <div class="cbct-stage">
-    <canvas class="cbct-canvas" aria-label="3D view of a cone-beam CT scan with segmented teeth, jaws and nerve canals. Drag to rotate, scroll to zoom."></canvas>
-    <div class="cbct-loading" role="status">Loading 3D model…</div>
-    <div class="cbct-tip" hidden></div>
-    <div class="cbct-panel">
-      <fieldset>
-        <legend>Structures</legend>
-        {groups.map(([key, label, color, on]) => (
-          <label data-group-row={key}><input type="checkbox" data-group={key} checked={on}><span class="sw" style={`background:${color}`}></span>{label}</label>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>CBCT volume</legend>
-        <label><input type="checkbox" data-volume> Show scan</label>
-        <label class="range">Bone opacity <input type="range" data-jaw-opacity min="0" max="100" value="100"></label>
-      </fieldset>
-      <fieldset>
-        <legend>Cut</legend>
-        <select data-cut-axis aria-label="Cut direction">
-          <option value="none">No cut</option>
-          <option value="axial">Axial (top–bottom)</option>
-          <option value="coronal">Coronal (front–back)</option>
-          <option value="sagittal">Sagittal (left–right)</option>
-        </select>
-        <input type="range" data-cut min="0" max="1000" value="500" aria-label="Cut position" disabled>
-      </fieldset>
-      <div class="cbct-buttons">
-        <button type="button" data-reset>Reset view</button>
-        <button type="button" data-fullscreen>Full screen</button>
-      </div>
-    </div>
-  </div>
-  {caption && <figcaption set:html={caption} />}
-</figure>
-
-<style>
-  .cbct { margin: 0 0 16px; border: 1px solid var(--border2); background: var(--panel); padding: 4px; }
-  .cbct-stage { position: relative; height: min(78vh, 820px); min-height: 460px; background: radial-gradient(circle at 50% 40%, #2a3038, #0c0f12); overflow: hidden; }
-  .cbct-stage:fullscreen { height: 100vh; }
-  .cbct-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-  .cbct-canvas:active { cursor: grabbing; }
-  .cbct-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #eaecf0; font-size: 14px; pointer-events: none; }
-  .cbct-loading[hidden], .cbct-tip[hidden] { display: none; }
-  .cbct-tip { position: absolute; pointer-events: none; background: rgba(16, 20, 24, .88); color: #fff; font-size: 13px; padding: 4px 8px; border-radius: 2px; white-space: nowrap; transform: translate(12px, 12px); }
-  .cbct-panel { position: absolute; top: 12px; right: 12px; width: 220px; max-height: calc(100% - 24px); overflow-y: auto; background: rgba(16, 20, 24, .78); color: #eaecf0; font-size: 13px; padding: 10px 12px; border-radius: 3px; backdrop-filter: blur(4px); }
-  .cbct-panel fieldset { border: 0; margin: 0 0 10px; padding: 0; }
-  .cbct-panel legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
-  .cbct-panel label { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
-  .cbct-panel label.range { flex-direction: column; align-items: stretch; gap: 2px; }
-  .cbct-panel select, .cbct-panel input[type=range] { width: 100%; }
-  .cbct-panel select { min-height: 30px; margin-bottom: 6px; background: #1b1d21; color: #eaecf0; border: 1px solid #54595d; }
-  .sw { width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(255,255,255,.4); }
-  .cbct-buttons { display: flex; gap: 6px; }
-  .cbct-buttons button { flex: 1; min-height: 32px; background: #27292d; color: #eaecf0; border: 1px solid #54595d; border-radius: 2px; font: inherit; font-size: 12.5px; cursor: pointer; }
-  .cbct figcaption { font-size: 13px; line-height: 1.5; padding: 8px 6px 4px; }
-  @media (max-width: 640px) {
-    .cbct-panel { top: auto; bottom: 8px; right: 8px; left: 8px; width: auto; max-height: 42%; }
-  }
-</style>
-
-<script>
   import * as THREE from 'three';
   import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -166,6 +89,9 @@ const groups = [
     const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
+    // In the page thumbnail only rotation is active, so scrolling the page is never captured.
+    const setCompact = (compact: boolean) => { controls.enableZoom = !compact; controls.enablePan = !compact; };
+    setCompact(true);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x404850, 1.6));
     const key = new THREE.DirectionalLight(0xffffff, 1.8);
     camera.add(key);
@@ -235,7 +161,7 @@ const groups = [
     // Camera framing.
     const radius = Math.max(sx, sy, sz) * 0.62;
     const resetView = () => {
-      camera.position.set(radius * 0.45, radius * 0.3, radius * 2.7);
+      camera.position.set(radius * 0.4, radius * 0.25, radius * 2.4);
       controls.target.set(0, -sz * 0.05, 0);
       controls.update();
     };
@@ -288,9 +214,18 @@ const groups = [
     axisSel.addEventListener('change', applyCut);
     cutRange.addEventListener('input', applyCut);
     fig.querySelector('[data-reset]')!.addEventListener('click', resetView);
-    fig.querySelector('[data-fullscreen]')!.addEventListener('click', () => {
-      if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.();
-    });
+    // Full screen: native API where available, otherwise a fixed overlay (e.g. iPhone Safari).
+    const setFull = (full: boolean) => { stage.classList.toggle('is-full', full); setCompact(!full); document.documentElement.style.overflow = full ? 'hidden' : ''; };
+    fig.querySelectorAll('[data-fullscreen]').forEach((b) => b.addEventListener('click', async () => {
+      const full = stage.classList.contains('is-full');
+      if (document.fullscreenElement) return document.exitFullscreen();
+      if (!full && stage.requestFullscreen) {
+        try { await stage.requestFullscreen(); return; } catch { /* fall back to the overlay */ }
+      }
+      setFull(!full);
+    }));
+    document.addEventListener('fullscreenchange', () => setFull(document.fullscreenElement === stage));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.classList.contains('is-full') && !document.fullscreenElement) setFull(false); });
 
     // Hover names.
     const ray = new THREE.Raycaster();
@@ -344,4 +279,3 @@ const groups = [
       console.error(err);
     });
   });
-</script>

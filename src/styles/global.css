@@ -176,3 +176,34 @@ sup:has(> a[data-footnote-ref]) { font-size: 11px; line-height: 1; }
 /* Full-width pages (3D viewer) */
 .page-full { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
 .page-full .col-left, .page-full .col-right { display: none; }
+
+/* 3D CBCT viewer: a left-aligned thumbnail; full screen shows every control */
+.cbct { float: left; clear: left; width: 300px; margin: 4px 24px 12px 0; border: 1px solid var(--border2); background: var(--panel); padding: 4px; }
+.cbct figcaption { font-size: 12.5px; line-height: 1.45; padding: 6px 2px 2px; }
+.cbct-stage { position: relative; aspect-ratio: 1; background: radial-gradient(circle at 50% 40%, #2a3038, #0c0f12); overflow: hidden; }
+.cbct-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.cbct-canvas:active { cursor: grabbing; }
+.cbct-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; color: #eaecf0; font-size: 13px; pointer-events: none; }
+.cbct-loading[hidden], .cbct-tip[hidden] { display: none; }
+.cbct-tip { position: absolute; pointer-events: none; background: rgba(16, 20, 24, .88); color: #fff; font-size: 12.5px; padding: 3px 7px; border-radius: 2px; white-space: nowrap; transform: translate(10px, 10px); }
+.cbct-expand { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: rgba(16, 20, 24, .7); color: #eaecf0; border: 1px solid rgba(255, 255, 255, .25); border-radius: 3px; cursor: pointer; }
+.cbct-panel { display: none; }
+/* Full screen (native API, or a fixed overlay where it is unavailable) */
+.cbct-stage.is-full { position: fixed; inset: 0; z-index: 100; aspect-ratio: auto; width: 100vw; height: 100vh; }
+.cbct-stage:fullscreen { position: relative; }
+.cbct-stage.is-full .cbct-canvas { touch-action: none; }
+.cbct-stage.is-full .cbct-expand { display: none; }
+.cbct-stage.is-full .cbct-panel { display: block; position: absolute; top: 12px; right: 12px; width: 230px; max-height: calc(100% - 24px); overflow-y: auto; background: rgba(16, 20, 24, .8); color: #eaecf0; font-size: 13px; padding: 10px 12px; border-radius: 3px; }
+.cbct-panel fieldset { border: 0; margin: 0 0 10px; padding: 0; }
+.cbct-panel legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+.cbct-panel label { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
+.cbct-panel label.range { flex-direction: column; align-items: stretch; gap: 2px; }
+.cbct-panel select, .cbct-panel input[type=range] { width: 100%; }
+.cbct-panel select { min-height: 32px; margin-bottom: 6px; background: #1b1d21; color: #eaecf0; border: 1px solid #54595d; }
+.cbct-panel .sw { width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(255, 255, 255, .4); }
+.cbct-buttons { display: flex; gap: 6px; }
+.cbct-buttons button { flex: 1; min-height: 34px; background: #27292d; color: #eaecf0; border: 1px solid #54595d; border-radius: 2px; font: inherit; font-size: 12.5px; cursor: pointer; }
+@media (max-width: 700px) {
+  .cbct { float: none; width: auto; max-width: 360px; margin: 0 auto 16px; }
+  .cbct-stage.is-full .cbct-panel { top: auto; bottom: 8px; left: 8px; right: 8px; width: auto; max-height: 45%; }
+}
