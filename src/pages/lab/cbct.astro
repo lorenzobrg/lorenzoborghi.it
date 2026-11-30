@@ -1,0 +1,9 @@
+---
+import Wiki from '../../layouts/Wiki.astro';
+import CbctViewer from '../../components/CbctViewer.astro';
+---
+<Wiki title="CBCT viewer (test)" description="Interactive 3D view of a dental cone-beam CT scan with its ToothFairy3 segmentation." full>
+  <Fragment slot="head"><meta name="robots" content="noindex"></Fragment>
+  <p>A cone-beam CT scan of the jaws with its segmentation from <a href="/toothfairy3/">ToothFairy3</a>: teeth (FDI numbering), pulp, jawbones, nerve canals, maxillary sinuses and pharynx. Drag to rotate, scroll or pinch to zoom, right-drag to pan, and hover over a structure to see its name. Turn on <i>Show scan</i> to see the raw CBCT volume.</p>
+  <CbctViewer src="/viewer/cbct/" caption="CBCT scan, 0.16 mm voxels, 632 × 632 × 688. Surfaces generated from the segmentation; the volume is shown at one-third resolution." />
+</Wiki>

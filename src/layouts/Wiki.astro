@@ -13,8 +13,9 @@ interface Props {
   slug?: string; // CMS page name; enables Edit and View history
   edited?: { name: string; email: string; date: string };
   image?: string;
+  full?: boolean; // hide the side columns (wide content such as the 3D viewer)
 }
-const { title, description, toc = [], ogType = 'article', jsonld, slug, edited: lastEdit, image } = Astro.props;
+const { title, description, toc = [], ogType = 'article', jsonld, slug, edited: lastEdit, image, full = false } = Astro.props;
 const pages = listPages();
 const menu = pages
   .filter((p) => typeof p.data.menu === 'number' && p.slug !== 'index')
@@ -103,7 +104,7 @@ const numbered = toc.map((t) => {
     </div>
   </header>
 
-  <div class="container page">
+  <div class:list={["container page", { "page-full": full }]}>
     <aside class="col-left">
       {numbered.length > 0 && (
         <nav aria-label="Contents">

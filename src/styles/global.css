@@ -172,3 +172,7 @@ sup:has(> a[data-footnote-ref]) { font-size: 11px; line-height: 1; }
 .infobox th, .infobox td { border: 0; }
 .navbox th, .navbox td { border: 0; }
 .signature { font-family: 'Mrs Saint Delafield', cursive; font-size: 34px; line-height: 1.2; }
+
+/* Full-width pages (3D viewer) */
+.page-full { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
+.page-full .col-left, .page-full .col-right { display: none; }
