@@ -174,7 +174,9 @@ const groups = [
     const manifest: Manifest = await (await fetch(src + 'manifest.json')).json();
     const buf = await fetchGz(src + manifest.meshes.file, (f) => (loading.textContent = `Loading 3D model… ${Math.round(f * 100)}%`));
     const pos16 = new Uint16Array(buf, 0, manifest.meshes.vertexCount * 3);
-    const idx32 = new Uint32Array(buf, manifest.meshes.vertexCount * 6, manifest.meshes.indexCount);
+    // Indices follow the uint16 positions, so they may start at an offset that is not a multiple of 4: copy them.
+    const idxStart = manifest.meshes.vertexCount * 6;
+    const idx32 = new Uint32Array(buf.slice(idxStart, idxStart + manifest.meshes.indexCount * 4));
 
     // Patient space (x left, y posterior, z superior, in mm) -> three.js (x right-of-viewer, y up, z towards viewer).
     const [sx, sy, sz] = manifest.size.map((n) => n * manifest.spacing);
