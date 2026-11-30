@@ -154,7 +154,7 @@ const authorsHtml = paper ? paper.authors.map((a: string) => (isBorghi(a) ? '<a 
       <tr><th colspan="2" scope="col" class="nb-title"><span class="nb-vte"><a href="/">v</a> · <a href={`mailto:${SITE.email}`}>t</a> · <a href={`/edit/${page.slug}/`}>e</a></span><a href="/">Lorenzo Borghi</a></th></tr>
       <tr><th scope="row">Research</th><td>{papers.map((p, i) => <>{i > 0 && ' · '}{p.slug === page.slug ? <b>{p.title}</b> : <a href={pageUrl(p.slug)}>{p.title}</a>}</>)}</td></tr>
       <tr><th scope="row">Companies</th><td><a href={SITE.studio}>Lorenzo Studio</a></td></tr>
-      <tr><th scope="row">Projects</th><td><a href="/projects/">Borghipedia</a> · <a href={SITE.yggdrasil}>Yggdrasil</a></td></tr>
+      <tr><th scope="row">Projects</th><td><a href={SITE.yggdrasil}>Yggdrasil</a></td></tr>
       <tr><th scope="row">Related</th><td><a href={SITE.aimagelab}>AImageLab</a> · <a href={SITE.unimore}>UNIMORE</a> · <a href="https://conferences.miccai.org">MICCAI</a></td></tr>
       <tr><th scope="row">Authority control</th><td>Academics: <a href={SITE.orcid}>ORCID</a> · <a href={SITE.scholar}>Google Scholar</a> · Code: <a href={SITE.github}>GitHub</a></td></tr>
     </tbody>
