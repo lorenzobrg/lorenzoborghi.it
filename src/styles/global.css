@@ -180,7 +180,7 @@ sup:has(> a[data-footnote-ref]) { font-size: 11px; line-height: 1; }
 /* 3D CBCT viewer: a left-aligned thumbnail; full screen shows every control */
 .cbct { float: left; clear: left; width: 300px; margin: 4px 24px 12px 0; border: 1px solid var(--border2); background: var(--panel); padding: 4px; }
 .cbct figcaption { font-size: 12.5px; line-height: 1.45; padding: 6px 2px 2px; }
-.cbct-stage { position: relative; aspect-ratio: 1; background: radial-gradient(circle at 50% 40%, #2a3038, #0c0f12); overflow: hidden; }
+.cbct-stage { position: relative; aspect-ratio: 1; background: #000; overflow: hidden; }
 .cbct-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
 .cbct-canvas:active { cursor: grabbing; }
 .cbct-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; color: #eaecf0; font-size: 13px; pointer-events: none; }

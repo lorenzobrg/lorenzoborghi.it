@@ -47,9 +47,15 @@ Borghi founded [Lorenzo Studio S.r.l.](https://www.lorenzostudio.info), a softwa
 
 <p class="hatnote">Main article: <a href="/projects/">Projects</a></p>
 
-{{viewer:cbct|Dental cone-beam CT with its [[ToothFairy3]] segmentation: teeth, pulp, jawbones and nerve canals. Drag to rotate; open full screen to zoom, cut through it and show the raw scan.}}
+{{viewer:cbct|A CBCT with its [[ToothFairy3]] labels. Drag to rotate.}}
 
-Borghi's main open projects are [[Projects|Borghipedia]], this website, and [Yggdrasil](https://yggdrasil4.unimore.it/), an open-source platform developed at AImageLab to collect, view, annotate, process and export 2D and 3D medical images, with files de-identified and end-to-end encrypted in the browser.
+Borghi's main open projects are [[Projects|Borghipedia]] and [Yggdrasil](https://yggdrasil4.unimore.it/).
+
+Borghipedia is this website: an encyclopedia of exactly one person, built as a static site and served from Borghi's own machine, with a small editor of its own for writing pages, uploading papers and keeping a public history of every change.
+
+Yggdrasil is an open-source, patient-centred platform developed at [AImageLab](https://aimagelab.ing.unimore.it) to collect, view, annotate, process and export 2D and 3D medical images. Files are de-identified and end-to-end encrypted in the browser, so the server only ever stores ciphertext; each project is described by a versioned manifest that decides which imaging modalities, annotation tasks and processing steps appear, and machine-learning models take part as annotators whose results arrive as proposals for review.
+
+The 3D view on the left shows the kind of data this work deals with: a dental cone-beam CT, rendered as a grayscale projection, with the structures segmented in ToothFairy3 drawn in colour on top. It can be rotated in place; the full-screen button adds zoom, cutting planes and per-structure toggles.
 
 ## External links
 
