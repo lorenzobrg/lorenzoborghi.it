@@ -160,7 +160,7 @@ async function init(fig: HTMLElement) {
   // Camera framing: from the front, slightly above.
   const radius = Math.max(sx, sy, sz) * 0.62;
   const resetView = () => {
-    camera.position.set(radius * 0.25, radius * 0.2, radius * 2.5);
+    camera.position.set(radius * 0.35, radius * 0.28, radius * 3.6);
     controls.target.set(0, 0, 0);
     controls.update();
   };
