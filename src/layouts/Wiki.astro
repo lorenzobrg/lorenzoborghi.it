@@ -6,6 +6,7 @@ import { listPages, pageUrl } from '../../lib/wiki.mjs';
 type TocItem = { id: string; label: string; sub?: TocItem[] };
 interface Props {
   title: string; // article title (h1)
+  headTitle?: string; // exact <title>/og:title (paper pages use the paper title, as Google Scholar expects)
   description: string;
   toc?: TocItem[];
   ogType?: 'website' | 'article' | 'profile';
@@ -15,13 +16,13 @@ interface Props {
   image?: string;
   full?: boolean; // hide the side columns (wide content such as the 3D viewer)
 }
-const { title, description, toc = [], ogType = 'article', jsonld, slug, edited: lastEdit, image, full = false } = Astro.props;
+const { title, headTitle, description, toc = [], ogType = 'article', jsonld, slug, edited: lastEdit, image, full = false } = Astro.props;
 const pages = listPages();
 const menu = pages
   .filter((p) => typeof p.data.menu === 'number' && p.slug !== 'index')
   .sort((a, b) => a.data.menu - b.data.menu);
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
-const docTitle = Astro.url.pathname === '/' ? `Lorenzo Borghi — ${SITE.name}` : `${title} — ${SITE.name}`;
+const docTitle = headTitle ?? (Astro.url.pathname === '/' ? `Lorenzo Borghi — ${SITE.name}` : `${title} — ${SITE.name}`);
 const editSubject = encodeURIComponent(`Edit suggestion: ${title}`);
 
 const built = lastEdit ? new Date(lastEdit.date) : new Date();
@@ -49,7 +50,7 @@ const numbered = toc.map((t) => {
   <meta name="author" content="Lorenzo Borghi">
   <meta property="og:site_name" content={SITE.name}>
   <meta property="og:type" content={ogType}>
-  <meta property="og:title" content={title}>
+  <meta property="og:title" content={headTitle ?? title}>
   <meta property="og:description" content={description}>
   <meta property="og:url" content={canonical}>
   <meta property="og:locale" content="en_GB">
@@ -99,7 +100,7 @@ const numbered = toc.map((t) => {
         <button type="submit">Search</button>
       </form>
       <nav class="personal" aria-label="Personal tools">
-        <a href={`/login/?next=${encodeURIComponent(Astro.url.pathname)}`}>Log in</a>
+        <a href={`/login/?next=${encodeURIComponent(Astro.url.pathname)}`} rel="nofollow">Log in</a>
       </nav>
     </div>
   </header>
@@ -132,9 +133,9 @@ const numbered = toc.map((t) => {
         </ul>
         <p class="panel-title">Tools</p>
         <ul class="panel-list">
-          {slug && <li><a href={`/edit/${slug}/`}>Edit this page</a></li>}
-          <li><a href="/recent-changes/">Recent changes</a></li>
-          <li><a href="/upload/">Upload file</a></li>
+          {slug && <li><a href={`/edit/${slug}/`} rel="nofollow">Edit this page</a></li>}
+          <li><a href="/recent-changes/" rel="nofollow">Recent changes</a></li>
+          <li><a href="/upload/" rel="nofollow">Upload file</a></li>
         </ul>
         <p class="panel-title">In other projects</p>
         <ul class="panel-list">
@@ -158,8 +159,8 @@ const numbered = toc.map((t) => {
           <a href={Astro.url.pathname} aria-current="page">Read</a>
           {slug ? (
             <>
-              <a href={`/edit/${slug}/`}>Edit</a>
-              <a href={`/history/${slug}/`}>View history</a>
+              <a href={`/edit/${slug}/`} rel="nofollow">Edit</a>
+              <a href={`/history/${slug}/`} rel="nofollow">View history</a>
             </>
           ) : (
             <a href={`mailto:${SITE.email}?subject=${editSubject}`}>Edit</a>
@@ -202,14 +203,14 @@ const numbered = toc.map((t) => {
 
   <footer class="site-footer">
     <div class="container">
-      <p>This page was last edited on {edited} by {slug ? <a href={`/history/${slug}/`}>{editor.name}</a> : editor.name} (<a href={`mailto:${editor.email}`}>{editor.email}</a>).</p>
+      <p>This page was last edited on {edited} by {slug ? <a href={`/history/${slug}/`} rel="nofollow">{editor.name}</a> : editor.name} (<a href={`mailto:${editor.email}`}>{editor.email}</a>).</p>
       <p class="muted">Text is available under the Creative Commons Attribution 4.0 License; papers remain © their publishers and are shared under their self-archiving policies. {SITE.name} is a parody and is not affiliated with Wikipedia or the Wikimedia Foundation.</p>
       <nav aria-label="Footer">
         <a href="/">About {SITE.name}</a>
         <a href={`mailto:${SITE.email}`}>Contact</a>
-        <a href="/recent-changes/">Recent changes</a>
+        <a href="/recent-changes/" rel="nofollow">Recent changes</a>
         <a href={SITE.github}>GitHub</a>
-        <a href="/login/">Editor login</a>
+        <a href="/login/" rel="nofollow">Editor login</a>
       </nav>
     </div>
   </footer>

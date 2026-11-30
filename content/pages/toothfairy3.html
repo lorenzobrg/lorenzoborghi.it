@@ -9,10 +9,10 @@ paper:
     - Lumetti, Luca
     - Tan, Zhi Qin
     - Borghi, Lorenzo
-    - Van Nistelrooij, Niels
+    - van Nistelrooij, Niels
     - Rosati, Gabriele
     - Addison, Owen
-    - Yupeng, Li
+    - Li, Yunpeng
     - Vinayahalingam, Shankeeth
     - Grana, Costantino
     - Bolelli, Federico
@@ -40,7 +40,7 @@ categories:
   - Cone-beam computed tomography
   - Datasets
 ---
-<p><em><strong>ToothFairy3: Scaling CBCT Maxillofacial Segmentation to 77 Classes with U-Mamba2</strong></em> is a 2026 paper presented at <a href="https://conferences.miccai.org">MICCAI</a>. It releases a large-scale benchmark of cone-beam computed tomography (CBCT) volumes annotated with 77 maxillofacial classes, and introduces U-Mamba2, a U-Net-style network with a Mamba2 state-space block at the bottleneck.<sup data-ref="Lumetti, Luca; Tan, Zhi Qin; Borghi, Lorenzo; Van Nistelrooij, Niels; Rosati, Gabriele; Addison, Owen; Yupeng, Li; Vinayahalingam, Shankeeth; Grana, Costantino; Bolelli, Federico (2026). “ToothFairy3: Scaling CBCT Maxillofacial Segmentation to 77 Classes with U-Mamba2”. <em>Medical Image Computing and Computer Assisted Intervention – MICCAI 2026</em>."></sup> <a href="/">Lorenzo Borghi</a> is a co-author.</p>
+<p><em><strong>ToothFairy3: Scaling CBCT Maxillofacial Segmentation to 77 Classes with U-Mamba2</strong></em> is a 2026 paper presented at <a href="https://conferences.miccai.org">MICCAI</a>. It releases a large-scale benchmark of cone-beam computed tomography (CBCT) volumes annotated with 77 maxillofacial classes, and introduces U-Mamba2, a U-Net-style network with a Mamba2 state-space block at the bottleneck.<sup data-ref="Lumetti, Luca; Tan, Zhi Qin; Borghi, Lorenzo; van Nistelrooij, Niels; Rosati, Gabriele; Addison, Owen; Li, Yunpeng; Vinayahalingam, Shankeeth; Grana, Costantino; Bolelli, Federico (2026). “ToothFairy3: Scaling CBCT Maxillofacial Segmentation to 77 Classes with U-Mamba2”. <em>Medical Image Computing and Computer Assisted Intervention – MICCAI 2026</em>."></sup> <a href="/">Lorenzo Borghi</a> is a co-author.</p>
 <h2>Abstract</h2>
 <blockquote>
 <p>Accurate delineation of maxillofacial anatomy in Cone-Beam Computed Tomography (CBCT) is essential for dental planning, but robust automated segmentation remains challenging, due to limited public multi-structure datasets and the high computational burden of 3D deep learning models. We present and release ToothFairy3, a large-scale CBCT benchmark that extends ToothFairy2 with 102 additional fully annotated scans and an expanded taxonomy covering 77 classes, including 32 tooth-specific pulp cavities and small neurovascular structures. ToothFairy3 comprises 582 volumes (over 40000 annotated objects), with 532 released with voxel-level labels and 50 held out for leakage-free, server-side evaluation. We also introduce U-Mamba2, an efficient U-Net-style architecture that inserts a Mamba2 state-space block at the bottleneck to capture global context with favorable computational scaling. Our proposed domain-informed training further improves the learning of maxillofacial anatomies. Across CNN, Transformer, and Mamba baselines, U-Mamba2 achieves competitive Dice/HD95 scores with lower latency and, compared with training on state-of-the-art public CBCT datasets, ToothFairy3-trained models generalize best to the hidden test set, particularly for maxillary structures.</p>

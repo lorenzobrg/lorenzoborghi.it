@@ -278,10 +278,11 @@ async function init(fig: HTMLElement) {
   loading.hidden = true;
 }
 
-document.querySelectorAll<HTMLElement>('.cbct[data-src]').forEach((fig) => {
+// three.js lives in this module, which the page only loads once a viewer is about to scroll into view.
+export function start(fig: HTMLElement) {
   init(fig).catch((err) => {
     const l = fig.querySelector<HTMLElement>('.cbct-loading');
     if (l) { l.hidden = false; l.textContent = 'The 3D model could not be loaded.'; }
     console.error(err);
   });
-});
+}

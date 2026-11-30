@@ -3,9 +3,11 @@ import Wiki from '../layouts/Wiki.astro';
 import CbctScript from '../components/CbctScript.astro';
 import { SITE } from '../data/site';
 import {
-  listPages, renderBody, renderInline, renderInfoboxValue, pageUrl, bibtex, initials, escapeHtml,
+  listPages, renderBody, renderInline, renderInfoboxValue, pageUrl, bibtex, initials, escapeHtml, ROOT,
 } from '../../lib/wiki.mjs';
 import { lastEdit } from '../../lib/git.mjs';
+import sharp from 'sharp';
+import path from 'node:path';
 
 export function getStaticPaths() {
   return listPages().map((p) => ({ params: { slug: p.slug === 'index' ? undefined : p.slug }, props: { slug: p.slug } }));
@@ -59,15 +61,23 @@ if (page.slug === 'index') {
       const [family, given] = a.split(', ');
       return isBorghi(a) ? { '@type': 'Person', name: 'Lorenzo Borghi', url: SITE.url + '/' } : { '@type': 'Person', givenName: given, familyName: family, name: `${given} ${family}` };
     }),
-    isPartOf: { '@type': 'PublicationEvent', name: paper.venue },
+    inLanguage: 'en', isPartOf: { '@type': 'Book', name: paper.venue },
     encoding: { '@type': 'MediaObject', contentUrl: abs(paper.pdf), encodingFormat: 'application/pdf' },
   };
 }
 
 const ib = data.infobox;
+// Real height of the portrait at 280 px wide, so the browser reserves its space (no layout shift).
+let ibHeight: number | undefined;
+if (ib?.image?.startsWith('/')) {
+  try {
+    const m = await sharp(path.join(ROOT, 'public', ib.image)).metadata();
+    if (m.width && m.height) ibHeight = Math.round((280 * m.height) / m.width);
+  } catch {}
+}
 const authorsHtml = paper ? paper.authors.map((a: string) => (isBorghi(a) ? '<a href="/"><b>L. Borghi</b></a>' : escapeHtml(initials(a)))).join(', ') : '';
 ---
-<Wiki title={data.title} description={data.description ?? ''} toc={toc} slug={page.slug} edited={edited}
+<Wiki title={paper ? paper.title : data.title} headTitle={paper?.title} description={data.description ?? ''} toc={toc} slug={page.slug} edited={edited}
   ogType={page.slug === 'index' ? 'profile' : 'article'} jsonld={jsonld} image={ib?.image}>
   <Fragment slot="head">
     {paper && (
@@ -89,7 +99,7 @@ const authorsHtml = paper ? paper.authors.map((a: string) => (isBorghi(a) ? '<a 
       <p class="ib-title">{ib.title ?? data.title}</p>
       {ib.image && (
         <figure class="ib-image">
-          <img src={ib.image} alt={ib.alt ?? ib.caption ?? ''} width="280" loading="eager" decoding="async">
+          <img src={ib.image} alt={ib.alt ?? ib.caption ?? ''} width="280" height={ibHeight} fetchpriority="high" decoding="async">
           {ib.caption && <figcaption set:html={renderInline(ib.caption, pages)} />}
         </figure>
       )}
@@ -151,7 +161,7 @@ const authorsHtml = paper ? paper.authors.map((a: string) => (isBorghi(a) ? '<a 
 
   <table class="navbox">
     <tbody>
-      <tr><th colspan="2" scope="col" class="nb-title"><span class="nb-vte"><a href="/">v</a> · <a href={`mailto:${SITE.email}`}>t</a> · <a href={`/edit/${page.slug}/`}>e</a></span><a href="/">Lorenzo Borghi</a></th></tr>
+      <tr><th colspan="2" scope="col" class="nb-title"><span class="nb-vte"><a href="/">v</a> · <a href={`mailto:${SITE.email}`}>t</a> · <a href={`/edit/${page.slug}/`} rel="nofollow">e</a></span><a href="/">Lorenzo Borghi</a></th></tr>
       <tr><th scope="row">Research</th><td>{papers.map((p, i) => <>{i > 0 && ' · '}{p.slug === page.slug ? <b>{p.title}</b> : <a href={pageUrl(p.slug)}>{p.title}</a>}</>)}</td></tr>
       <tr><th scope="row">Companies</th><td><a href={SITE.studio}>Lorenzo Studio</a></td></tr>
       <tr><th scope="row">Projects</th><td><a href={SITE.yggdrasil}>Yggdrasil</a></td></tr>
