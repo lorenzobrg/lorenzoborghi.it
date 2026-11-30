@@ -18,7 +18,7 @@ const abs = (u: string) => new URL(u, SITE.url).href;
 const { html, headings } = renderBody(page.body, pages);
 
 // Paper pages get the fixed "Files and code" and "How to cite" sections before References.
-const extra = paper ? [{ depth: 2, id: 'files-and-code', text: 'Files and code' }, { depth: 2, id: 'how-to-cite', text: 'How to cite' }] : [];
+const extra = paper ? [{ depth: 2, id: 'downloads', text: 'Downloads' }, { depth: 2, id: 'how-to-cite', text: 'How to cite' }] : [];
 const refIdx = headings.findIndex((h) => h.id === 'references');
 const allHeadings = refIdx >= 0 ? [...headings.slice(0, refIdx), ...extra, ...headings.slice(refIdx)] : [...headings, ...extra];
 const toc: { id: string; label: string; sub: { id: string; label: string }[] }[] = [];
@@ -53,7 +53,7 @@ if (page.slug === 'index') {
   const abstract = page.body.match(/^>\s?(.+)$/m)?.[1];
   jsonld = {
     '@context': 'https://schema.org', '@type': 'ScholarlyArticle', headline: paper.title, name: paper.title,
-    abstract, datePublished: String(paper.year), url: abs(pageUrl(page.slug)), sameAs: [paper.record],
+    abstract, datePublished: String(paper.year), url: abs(pageUrl(page.slug)), sameAs: [paper.record, paper.dataset].filter(Boolean),
     author: paper.authors.map((a: string) => {
       const [family, given] = a.split(', ');
       return isBorghi(a) ? { '@type': 'Person', name: 'Lorenzo Borghi', url: SITE.url + '/' } : { '@type': 'Person', givenName: given, familyName: family, name: `${given} ${family}` };
@@ -111,7 +111,7 @@ const authorsHtml = paper ? paper.authors.map((a: string) => (isBorghi(a) ? '<a 
         <tr><th scope="row">Venue</th><td>{paper.venueShort ?? paper.venue}</td></tr>
         <tr><th scope="row">Year</th><td>{paper.year}</td></tr>
         {(paper.infobox ?? []).map((r: any) => <tr><th scope="row">{r[0]}</th><td set:html={renderInfoboxValue(r[1], pages)} /></tr>)}
-        <tr><th scope="row">Download</th><td><a href={paper.pdf}>PDF</a> · <a href="#how-to-cite">BibTeX</a>{paper.code && <> · <a href={paper.code}>Code</a></>} · <a href={paper.record}>IRIS</a></td></tr>
+        <tr><th scope="row">Download</th><td><a href={paper.pdf}>PDF</a> · <a href="#how-to-cite">BibTeX</a>{paper.dataset && <> · <a href={paper.dataset}>Dataset</a></>}{paper.code && <> · <a href={paper.code}>Code</a></>}</td></tr>
       </tbody></table>
     </aside>
   )}
@@ -120,11 +120,11 @@ const authorsHtml = paper ? paper.authors.map((a: string) => (isBorghi(a) ? '<a 
 
   {paper && (
     <>
-      <h2 id="files-and-code">Files and code</h2>
+      <h2 id="downloads">Downloads</h2>
       <div class="files">
         <a href={paper.pdf}>
           <svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="M2 2h22l10 10v30H2z" fill="var(--bg)" stroke="var(--border)"></path><path d="M24 2v10h10" fill="none" stroke="var(--border)"></path><rect x="6" y="26" width="24" height="10" fill="#d73333"></rect><text x="18" y="34" font-size="8" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="700">PDF</text></svg>
-          <span><b>{data.title}.pdf</b><br><small>Accepted manuscript{paper.pdf.startsWith('/') ? '' : ' · on IRIS UNIMORE ↗'}</small></span>
+          <span><b>{data.title}.pdf</b><br><small>Accepted manuscript</small></span>
         </a>
         {paper.code && (
           <a href={paper.code}>
@@ -132,10 +132,12 @@ const authorsHtml = paper ? paper.authors.map((a: string) => (isBorghi(a) ? '<a 
             <span><b>Source code</b><br><small>GitHub repository ↗</small></span>
           </a>
         )}
-        <a href={paper.record}>
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"></path></svg>
-          <span><b>Publication record</b><br><small>IRIS UNIMORE ↗</small></span>
-        </a>
+        {paper.dataset && (
+          <a href={paper.dataset}>
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path></svg>
+            <span><b>Dataset</b><br><small>Ditto, UNIMORE ↗</small></span>
+          </a>
+        )}
       </div>
       <h2 id="how-to-cite">How to cite</h2>
       <div class="cite">

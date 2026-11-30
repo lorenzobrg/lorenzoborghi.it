@@ -17,8 +17,9 @@ paper:
   venue: Medical Image Computing and Computer Assisted Intervention – MICCAI 2026 Satellite Events
   venueShort: MICCAI 2026 Satellite Events
   record: https://iris.unimore.it/handle/11380/1416248
-  pdf: https://iris.unimore.it/retrieve/1e77e266-8076-4d57-926d-3bed65d56e29/paper.pdf
+  pdf: /files/IOP-Compass.pdf
   code: https://github.com/AImageLab-zip/IOP-Compass
+  dataset: https://ditto.ing.unimore.it/iop-compass/
   bibkey: zelelew2026iopcompass
   infobox:
     - [Modality, "Intraoral photographs"]
@@ -37,4 +38,4 @@ categories:
 
 > Intraoral photographs (IOPs) provide a low-cost record of tooth appearance, alignment, soft tissue, and occlusal relationships. We present IOP-Compass, a dataset, benchmark, and annotation resource built on 1,000 patients from the Bite2Text collection. It comprises 5,000 standardized clinical photographs, five views per patient, with view labels and expert-verified tooth-instance masks carrying FDI numbers, together with frozen patient-disjoint splits. The dataset was produced through a browser-based human-in-the-loop annotation platform that we also released. Using IOP-Compass, we benchmark a pipeline representative of the current literature for view classification, region-of-interest extraction, and FDI-aware tooth instance segmentation, providing reference results and ablations across alternative pipeline components. View classification is near-saturated on the benchmark, while FDI-aware instance segmentation remains the main challenge. Both the dataset and code are publicly released.
 
-[^paper]: Zelelew, Yibeltal Assefa; Borghi, Lorenzo; Marchesini, Kevin; Lugli, Matteo; Grana, Costantino; Bolelli, Federico (2026). “A Public Dataset for Tooth Segmentation in Multi-View Intraoral Photographs”. *Medical Image Computing and Computer Assisted Intervention – MICCAI 2026 Satellite Events*. [IRIS](https://iris.unimore.it/handle/11380/1416248)
+[^paper]: Zelelew, Yibeltal Assefa; Borghi, Lorenzo; Marchesini, Kevin; Lugli, Matteo; Grana, Costantino; Bolelli, Federico (2026). “A Public Dataset for Tooth Segmentation in Multi-View Intraoral Photographs”. *Medical Image Computing and Computer Assisted Intervention – MICCAI 2026 Satellite Events*.
