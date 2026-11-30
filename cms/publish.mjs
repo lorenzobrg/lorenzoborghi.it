@@ -39,7 +39,9 @@ export async function buildAndSwitch() {
   const id = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '-' + process.pid + '-' + Math.random().toString(36).slice(2, 6);
   const out = path.join(RELEASES, id);
   try {
-    await runBuild(out);
+    const log = await runBuild(out);
+    if (!fs.existsSync(path.join(out, 'index.html')))
+      throw Object.assign(new Error('Build produced no home page'), { log: log.slice(-4000) });
   } catch (e) {
     fs.rmSync(out, { recursive: true, force: true });
     throw e;
