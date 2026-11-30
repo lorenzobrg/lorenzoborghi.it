@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import Busboy from 'busboy';
 import {
-  ROOT, FILES_DIR, SLUG_RE, listPages, parsePage, pageFile, pageUrl, renderBody, newPageTemplate, escapeHtml as h,
+  ROOT, FILES_DIR, SLUG_RE, listPages, listViewers, parsePage, serializePage, pageFile, pageUrl, sanitizeHtml, formatBlocks, newPageBody, escapeHtml as h,
 } from '../lib/wiki.mjs';
 import { git, log } from '../lib/git.mjs';
 import * as auth from './auth.mjs';
@@ -79,7 +79,7 @@ function requireUser(req, res, user, { admin = false } = {}) {
 }
 
 const safeNext = (n) => (typeof n === 'string' && /^\/(?!\/)[\w\-./?=&%]*$/.test(n) ? n : '/');
-const fileRel = (slug) => `content/pages/${slug}.md`;
+const fileRel = (slug) => `content/pages/${slug}.html`;
 const humanSize = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 const blobHash = (text) => crypto.createHash('sha256').update(text).digest('hex');
 
@@ -91,7 +91,7 @@ async function handle(req, res) {
   const user = auth.sessionUser(token);
   const method = req.method;
   if (method !== 'GET' && method !== 'HEAD') checkOrigin(req);
-  if ((method === 'GET' || method === 'HEAD') && !p.endsWith('/') && !p.startsWith('/cms-static/'))
+  if ((method === 'GET' || method === 'HEAD') && !p.endsWith('/') && /^\/(login|account|edit|upload|users|history|recent-changes)(\/|$)/.test(p))
     return redirect(res, p + '/' + url.search);
 
   // Static assets for CMS pages.
@@ -155,34 +155,38 @@ async function handle(req, res) {
     const file = pageFile(slug);
     const exists = fs.existsSync(file);
     const current = exists ? fs.readFileSync(file, 'utf8') : '';
+    const pages = listPages();
+    const existing = pages.find((x) => x.slug === slug);
     if (method === 'GET') {
-      const title = listPages().find((x) => x.slug === slug)?.title ?? titleFromSlug(slug);
-      return send(res, 200, editPage({ user, slug, exists, title, source: exists ? current : newPageTemplate(title), base: blobHash(current) }));
+      const pageData = existing
+        ? { slug, exists: true, title: existing.title, data: existing.data, body: existing.body }
+        : { slug, exists: false, title: titleFromSlug(slug), data: {}, body: newPageBody(titleFromSlug(slug)) };
+      return send(res, 200, editPage({ user, page: pageData, pages, base: blobHash(current) }));
     }
     const f = await readForm(req);
-    const source = String(f.source ?? '').replace(/\r\n/g, '\n');
     const summary = String(f.summary ?? '').trim().slice(0, 200);
-    const fail = (status, error) => {
-      let title = titleFromSlug(slug);
-      try { title = parsePage(source).data.title ?? title; } catch {}
-      return send(res, status, editPage({ user, slug, exists, title, source, base: f.base, summary, error }));
-    };
-    if (f.base !== blobHash(current))
-      return fail(409, 'Someone else saved this page after you opened it. Copy your text, reload the page and apply your changes again.');
-    let data;
+    let submitted;
     try {
-      data = parsePage(source).data;
-    } catch (e) {
-      return fail(400, `The front matter (between the --- lines) is not valid YAML: ${h(e.message)}`);
+      submitted = JSON.parse(f.page ?? '');
+    } catch {
+      throw new HttpError(400, 'The editor sent an unreadable page. Nothing was changed.');
     }
-    if (!data.title || typeof data.title !== 'string') return fail(400, 'The front matter needs a <code>title:</code>.');
+    const fail = (status, error) =>
+      send(res, status, editPage({ user, page: { slug, exists, title: submitted.title ?? '', data: submitted.data ?? {}, body: submitted.body ?? '' }, pages, base: f.base, summary, error }));
+    if (f.base !== blobHash(current))
+      return fail(409, 'Someone else saved this page after you opened it. Your version is still in the editor: reload the page in another tab to see theirs, then apply your changes again.');
+    const titleText = String(submitted.title ?? '').trim();
+    if (!titleText) return fail(400, 'The page needs a title.');
+    const data = cleanData(submitted.data ?? {});
+    data.title = titleText;
+    const source = serializePage(orderData(data), formatBlocks(sanitizeHtml(submitted.body ?? '')));
     if (exists && source === current) return redirect(res, pageUrl(slug));
     try {
       await publish({
         apply: () => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, source); return [fileRel(slug)]; },
         undo: () => (exists ? fs.writeFileSync(file, current) : fs.rmSync(file, { force: true })),
         author: { name: `${user.name} ${user.surname}`, email: user.email },
-        message: summary || `${exists ? 'Edit' : 'Create'} ${data.title}`,
+        message: summary || `${exists ? 'Edit' : 'Create'} ${titleText}`,
       });
     } catch (e) {
       return fail(422, `The page could not be published, so nothing changed. Build output:<pre>${h(e.log ?? e.message)}</pre>`);
@@ -190,29 +194,19 @@ async function handle(req, res) {
     return redirect(res, pageUrl(slug));
   }
 
-  if (p === '/api/preview/' && method === 'POST') {
-    if (!user) throw new HttpError(401, 'Log in again to preview.');
-    const f = await readForm(req);
-    let out;
-    try {
-      const { data, body } = parsePage(String(f.source ?? ''));
-      out = `<p class="cms-preview-title">${h(data.title ?? '')}</p>${renderBody(body).html}`;
-    } catch (e) {
-      out = `<div class="cms-error">Front matter error: ${h(e.message)}</div>`;
-    }
-    return send(res, 200, out);
-  }
-
   // ----- uploads -----
   if (p === '/upload/') {
     if (!requireUser(req, res, user)) return;
     if (method === 'GET') return send(res, 200, uploadPage(user, { notice: url.searchParams.get('done') ? `Uploaded <a href="/files/${h(url.searchParams.get('done'))}">${h(url.searchParams.get('done'))}</a>.` : '' }));
+    const wantsJson = String(req.headers.accept ?? '').includes('application/json');
     let saved;
     try {
       saved = await receiveUpload(req, user);
     } catch (e) {
+      if (wantsJson) return send(res, e.status ?? 400, JSON.stringify({ error: e.message }), { 'Content-Type': 'application/json' });
       return send(res, e.status ?? 400, uploadPage(user, { error: h(e.message) }));
     }
+    if (wantsJson) return send(res, 200, JSON.stringify({ name: saved, url: `/files/${saved}` }), { 'Content-Type': 'application/json' });
     return redirect(res, `/upload/?done=${encodeURIComponent(saved)}`);
   }
 
@@ -259,6 +253,16 @@ async function handle(req, res) {
   }
   if (p === '/recent-changes/') return send(res, 200, recentPage(user));
 
+  // Local testing only (SERVE_STATIC=1): also serve the built site, which Caddy does in production.
+  if (process.env.SERVE_STATIC && (method === 'GET' || method === 'HEAD')) {
+    const base = path.join(ROOT, 'www', 'current');
+    let file = path.join(base, decodeURIComponent(p));
+    if (file.startsWith(base) && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+    if (file.startsWith(base) && fs.existsSync(file)) {
+      const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json', '.gz': 'application/gzip', '.pdf': 'application/pdf' };
+      return send(res, 200, fs.readFileSync(file), { 'Content-Type': types[path.extname(file)] ?? 'application/octet-stream', 'Content-Security-Policy': '' });
+    }
+  }
   throw new HttpError(404, 'Not found');
 }
 
@@ -356,53 +360,79 @@ function filesList() {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function editPage({ user, slug, exists, title, source, base, summary = '', error = '' }) {
-  const files = filesList();
+function editPage({ user, page: pg, pages, base, summary = '', error = '' }) {
+  const payload = {
+    page: pg,
+    pages: pages.map((x) => ({ slug: x.slug, title: x.title })),
+    files: filesList().map((f) => f.name),
+    viewers: listViewers(),
+  };
+  const json = JSON.stringify(payload).replace(/</g, '\\u003c');
   return page({
-    title: `${exists ? 'Editing' : 'Creating'} ${title}`, user, error,
-    tabs: pageTabs(slug, 'edit', exists),
-    notice: exists ? '' : `The page <b>${h(title)}</b> does not exist yet. Write it below and publish to create it at <code>${h(pageUrl(slug))}</code>.`,
-    body: `<form method="post" action="/edit/${slug}/" class="cms-editor" id="editor">
+    title: `${pg.exists ? 'Editing' : 'Creating'} ${pg.title}`, user, error, wide: true,
+    tabs: pageTabs(pg.slug, 'edit', pg.exists),
+    notice: pg.exists ? '' : `The page <b>${h(pg.title)}</b> does not exist yet. Write it below and publish to create it at <code>${h(pageUrl(pg.slug))}</code>.`,
+    body: `<form method="post" action="/edit/${pg.slug}/" id="ve-form" class="ve">
   <input type="hidden" name="base" value="${h(base)}">
-  <div class="cms-edit-grid">
-    <div>
-      <div class="cms-subtabs" role="tablist">
-        <button type="button" role="tab" aria-selected="true" data-tab="write">Write</button>
-        <button type="button" role="tab" aria-selected="false" data-tab="preview">Preview</button>
-      </div>
-      <label for="source" class="sr-only">Page source</label>
-      <textarea id="source" name="source" spellcheck="true" data-panel="write">${h(source)}</textarea>
-      <div class="content cms-preview" data-panel="preview" hidden aria-live="polite"></div>
+  <input type="hidden" name="page" id="ve-page">
+  <div class="ve-toolbar" id="ve-toolbar" role="toolbar" aria-label="Formatting"></div>
+  <div class="ve-sheet">
+    <label for="ve-title" class="sr-only">Title</label>
+    <input id="ve-title" class="firstHeading ve-title" autocomplete="off" required>
+    <p class="tagline">From Borghipedia, the free encyclopedia of exactly one person</p>
+    <div class="content ve-content">
+      <div id="ve-hatnote-slot"></div>
+      <div id="ve-card-slot"></div>
+      <div id="ve-body"></div>
     </div>
-    <aside class="cms-side">
-      <details open><summary>Syntax</summary>
-        <dl class="cms-help">
-          <dt><code>[[Page]]</code> · <code>[[Page|text]]</code></dt><dd>Link to an article. Missing pages show in red.</dd>
-          <dt><code>[text](https://…)</code></dt><dd>External link.</dd>
-          <dt><code>## Heading</code></dt><dd>Section (goes in the contents box).</dd>
-          <dt><code>Claim.[^id]</code> and <code>[^id]: Source</code></dt><dd>Reference; listed under References.</dd>
-          <dt><code>![alt](/files/name.png)</code></dt><dd>Image from uploaded files.</dd>
-          <dt>Front matter</dt><dd><code>title</code>, <code>description</code> (search snippet), <code>menu</code> (position in the side menu), <code>hatnote</code>, <code>infobox</code>, <code>categories</code>.</dd>
-        </dl>
-      </details>
-      <details${files.length ? ' open' : ''}><summary>Files (${files.length})</summary>
-        <ul class="cms-files">${files.map((f) => `<li><code>/files/${h(f.name)}</code> <span class="muted">${humanSize(f.size)}</span></li>`).join('')}</ul>
-        <p><a href="/upload/">Upload a file</a></p>
-      </details>
-    </aside>
   </div>
+  <details class="ve-settings-box"${pg.data?.paper ? ' open' : ''}><summary>Page settings</summary><div id="ve-settings" class="ve-settings"></div></details>
   <div class="cms-publish">
-    <label for="summary">Summary</label>
-    <input id="summary" name="summary" type="text" maxlength="200" placeholder="Briefly describe your changes" value="${h(summary)}">
-    <p class="muted">Publishing records your name and email (${h(user.email)}) in the public page history.</p>
+    <label for="ve-summary">Summary of your changes</label>
+    <input id="ve-summary" name="summary" type="text" maxlength="200" placeholder="e.g. Added the new paper" value="${h(summary)}">
+    <p class="muted">Publishing records your name and email (${h(user.email)}) in the public page history. The page is live a few seconds later.</p>
     <div class="cms-actions">
-      <button type="submit" class="primary">${exists ? 'Publish changes' : 'Create page'}</button>
-      <a href="${exists ? pageUrl(slug) : '/'}">Cancel</a>
+      <button type="submit" class="primary">${pg.exists ? 'Publish changes' : 'Create page'}</button>
+      <a href="${pg.exists ? pageUrl(pg.slug) : '/'}">Cancel</a>
     </div>
   </div>
-</form>`,
+</form>
+<dialog id="ve-dialog" class="ve-dialog"></dialog>
+<script type="application/json" id="ve-data">${json}</script>
+<script type="module" src="/cms-static/editor.js"></script>`,
   });
 }
+
+/** Clean what the editor sent: known fields only, HTML sanitised, numbers as numbers. */
+function cleanData(d) {
+  const out = {};
+  const str = (v, max = 2000) => String(v ?? '').trim().slice(0, max);
+  if (d.description) out.description = str(d.description, 400);
+  if (Number.isFinite(Number(d.menu)) && d.menu !== null && d.menu !== '') out.menu = Number(d.menu);
+  if (d.hatnote) out.hatnote = sanitizeHtml(d.hatnote);
+  if (Array.isArray(d.categories)) out.categories = d.categories.map((c) => str(c, 100)).filter(Boolean).slice(0, 30);
+  if (d.infobox && typeof d.infobox === 'object') {
+    const ib = d.infobox;
+    out.infobox = {};
+    if (ib.title) out.infobox.title = str(ib.title, 200);
+    if (ib.image && /^\/files\/[\w.-]+$/.test(ib.image)) out.infobox.image = ib.image;
+    if (ib.alt) out.infobox.alt = str(ib.alt, 300);
+    if (ib.caption) out.infobox.caption = sanitizeHtml(ib.caption);
+    out.infobox.rows = (Array.isArray(ib.rows) ? ib.rows : []).map((r) =>
+      Array.isArray(r) ? [str(r[0], 100), sanitizeHtml(r[1] ?? '')] : { section: str(r?.section, 100) });
+  }
+  if (d.paper && typeof d.paper === 'object') {
+    const p = d.paper, keep = {};
+    for (const k of ['title', 'date', 'type', 'venue', 'venueShort', 'record', 'pdf', 'dataset', 'code', 'bibkey']) if (p[k]) keep[k] = str(p[k], 500);
+    keep.authors = (Array.isArray(p.authors) ? p.authors : []).map((a) => str(a, 120)).filter(Boolean);
+    keep.year = Number(p.year) || new Date().getFullYear();
+    if (Array.isArray(p.infobox)) keep.infobox = p.infobox.map((r) => [str(r[0], 100), sanitizeHtml(r[1] ?? '')]);
+    out.paper = keep;
+  }
+  return out;
+}
+const ORDER = ['title', 'description', 'menu', 'hatnote', 'infobox', 'paper', 'categories'];
+const orderData = (d) => Object.fromEntries(Object.entries(d).sort(([a], [b]) => ORDER.indexOf(a) - ORDER.indexOf(b)));
 
 function uploadPage(user, { notice = '', error = '' } = {}) {
   const files = filesList();
@@ -482,7 +512,7 @@ function diffPage(user, slug, title, rev) {
   try {
     meta = log(fileRel(slug)).find((c) => c.hash.startsWith(rev));
     if (!meta) throw new Error();
-    diff = git(['show', '--format=', '--no-color', '--unified=3', meta.hash, '--', fileRel(slug)]);
+    diff = git(['show', '--format=', '--no-color', '--unified=3', meta.hash, '--', fileRel(slug), `content/pages/${slug}.md`]);
   } catch {
     throw new HttpError(404, 'Revision not found');
   }
@@ -506,7 +536,7 @@ function recentPage(user) {
   });
   const titles = new Map(listPages().map((p) => [p.slug, p.title]));
   const target = (f) => {
-    const pm = /^content\/pages\/([a-z0-9-]+)\.md$/.exec(f);
+    const pm = /^content\/pages\/([a-z0-9-]+)\.(?:html|md)$/.exec(f);
     if (pm) return `<a href="${pageUrl(pm[1])}">${h(titles.get(pm[1]) ?? pm[1])}</a>`;
     const fm = /^public\/files\/(.+)$/.exec(f);
     if (fm) return `<a href="/files/${h(fm[1])}">File:${h(fm[1])}</a>`;

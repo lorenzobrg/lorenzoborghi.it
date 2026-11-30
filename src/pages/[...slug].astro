@@ -28,14 +28,14 @@ for (const h of allHeadings) {
   else toc.at(-1)?.sub.push({ id: h.id, label: h.text });
 }
 const [bodyBeforeRefs, bodyRefs] = (() => {
-  const i = html.indexOf('<section class="footnotes"');
+  const i = html.indexOf('<section class="references"');
   if (!paper || i < 0) return [html, ''];
   const end = html.indexOf('</section>', i) + '</section>'.length;
   return [html.slice(0, i) + html.slice(end), html.slice(i, end)];
 })();
 
 const isBorghi = (a: string) => a === 'Borghi, Lorenzo';
-const edited = lastEdit(`content/pages/${page.slug}.md`);
+const edited = lastEdit(`content/pages/${page.slug}.html`);
 const papers = pages.filter((p) => p.data.paper);
 
 let jsonld: object | undefined;
@@ -51,7 +51,7 @@ if (page.slug === 'index') {
     sameAs: [SITE.github, SITE.scholar, SITE.orcid],
   };
 } else if (paper) {
-  const abstract = page.body.match(/^>\s?(.+)$/m)?.[1];
+  const abstract = page.body.match(/<blockquote>([\s\S]*?)<\/blockquote>/)?.[1].replace(/<[^>]+>/g, '').trim();
   jsonld = {
     '@context': 'https://schema.org', '@type': 'ScholarlyArticle', headline: paper.title, name: paper.title,
     abstract, datePublished: String(paper.year), url: abs(pageUrl(page.slug)), sameAs: [paper.record, paper.dataset].filter(Boolean),

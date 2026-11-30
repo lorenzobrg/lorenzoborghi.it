@@ -156,15 +156,13 @@ blockquote { margin: 0 0 14px; padding: 4px 0 4px 18px; border-left: 3px solid v
 .ib-image img { display: block; width: 100%; height: auto; }
 .ib-image figcaption { font-size: 12.5px; margin-top: 6px; }
 
-/* Wikipedia-style references (Markdown footnotes) */
-sup a[data-footnote-ref]::before { content: '['; }
-sup a[data-footnote-ref]::after { content: ']'; }
-sup:has(> a[data-footnote-ref]) { font-size: 11px; line-height: 1; }
-.footnotes ol { font-size: 13.5px; line-height: 1.6; padding-left: 24px; }
-.footnotes li p { margin: 0; }
-.footnotes [data-footnote-backref] { font-size: 12px; }
+/* Wikipedia-style references */
+sup.reference { font-size: 11px; line-height: 1; white-space: nowrap; }
+.references ol { font-size: 13.5px; line-height: 1.6; padding-left: 24px; }
+.references .ref-back { font-weight: 700; margin-right: 2px; }
+.references .ref-back sup { font-weight: 400; font-style: italic; }
 
-/* Tables written in Markdown get the wikitable look */
+/* Tables in articles get the wikitable look */
 .content table:not(.navbox):not(.infobox table) { border-collapse: collapse; font-size: 14px; border: 1px solid var(--border); background: var(--bg); margin-bottom: 14px; display: block; overflow-x: auto; }
 .content table:not(.navbox):not(.infobox table) th, .content table:not(.navbox):not(.infobox table) td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
 .content table:not(.navbox):not(.infobox table) th { background: var(--subtle); }
